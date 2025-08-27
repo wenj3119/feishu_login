@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>飞书扫码登录</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 80px;
+        }
+        #qrcode {
+            margin: 20px auto;
+            padding: 20px;
+            border: 1px solid #eee;
+            width: 240px;
+            height: 240px;
+        }
+        #status {
+            margin-top: 20px;
+            color: #666;
+        }
+    </style>
+    <!-- 引入二维码生成库 -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+</head>
+<body>
+<h2>飞书扫码登录</h2>
+<div id="qrcode"></div>
+<div id="status">请使用飞书 App 扫码登录</div>
+
+<script>
+    // 你的后端配置
+    const appId = "替换成你的APP_ID";
+    const redirectUri = encodeURIComponent("http://localhost:8080/feishu/callback");
+    const state = "test123"; // 建议随机生成，用于防止 CSRF
+
+    // 拼接授权登录地址
+    const loginUrl = `https://open.feishu.cn/open-apis/authen/v1/index?app_id=${appId}&redirect_uri=${redirectUri}&state=${state}`;
+
+    // 生成二维码
+    new QRCode(document.getElementById("qrcode"), {
+        text: loginUrl,
+        width: 200,
+        height: 200
+    });
+
+    // 轮询用户是否已登录
+    function pollLoginStatus() {
+        fetch("/feishu/checkLogin", {
+            credentials: "include"
+        })
+            .then(res => res.json())
+            .then(data => {
+                if (data.loggedIn) {
+                    document.getElementById("status").innerText = "登录成功！正在跳转...";
+                    // 跳转到业务主页
+                    window.location.href = "/home.html";
+                } else {
+                    setTimeout(pollLoginStatus, 2000); // 每2秒轮询一次
+                }
+            });
+    }
+
+    pollLoginStatus();
+</script>
+</body>
+</html>
